@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Packet Runner — route packets to the right subnet</title>
+  <meta name="description" content="A fast subnetting game: route each packet to the right subnet before it hits the firewall. Learn /24 to /20 and VLSM by playing. Works on phones." />
+  <meta name="theme-color" content="#07090f" />
+  <meta property="og:title" content="Packet Runner" />
+  <meta property="og:description" content="Route every packet to the right subnet before it hits the firewall." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090f'/%3E%3Crect x='5' y='11' width='14' height='10' rx='3' fill='%2322d3ee'/%3E%3Cpath d='M22 8v16' stroke='%23f97316' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M27 8v16' stroke='%23f97316' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-item"><span class="hud-k">Score</span><span class="hud-v" id="score">0</span></div>
+      <div class="hud-item"><span class="hud-k">Combo</span><span class="hud-v" id="combo">×1</span></div>
+      <div class="hud-item level"><span class="hud-k" id="level-num">Level 1</span><span class="hud-v small" id="level-name">Warm-up</span></div>
+      <div class="hud-item"><span class="hud-k">Links</span><span class="lives" id="lives" aria-label="3 lives"><i></i><i></i><i></i></span></div>
+      <button class="icon-btn" id="quit" type="button" aria-label="Quit to menu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button class="icon-btn" id="mute" type="button" aria-pressed="false" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z" /><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /><path class="x" d="M16 9l5 6M21 9l-5 6" /></svg>
+      </button>
+    </header>
+
+    <main class="arena" id="arena">
+      <div class="track" id="track">
+        <div class="queue" id="queue" aria-hidden="true"></div>
+        <div class="packet" id="packet" aria-live="polite">
+          <span class="pk-label">DST</span>
+          <span class="pk-ip" id="packet-ip">—</span>
+        </div>
+        <div class="firewall" aria-hidden="true"><span>FIREWALL</span></div>
+      </div>
+      <div class="timer" id="timer" aria-hidden="true"><i id="timer-fill"></i></div>
+      <p class="prompt" id="prompt">Which subnet does this packet belong to?</p>
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="float-layer" id="floats" aria-hidden="true"></div>
+    </main>
+
+    <nav class="lanes" id="lanes" aria-label="Subnets"></nav>
+
+    <!-- Start screen -->
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <p class="eyebrow">a subnetting game</p>
+        <h1>Packet<br /><span>Runner</span></h1>
+        <p class="lede">Packets are racing towards the firewall. Route each one to the subnet it belongs to before it hits.</p>
+        <ul class="how">
+          <li><b>Tap the lane</b> (or press <kbd>1</kbd>–<kbd>4</kbd>) whose network contains the packet's address.</li>
+          <li><b>Chain correct routes</b> to build a combo, up to ×4 points.</li>
+          <li><b>Miss three</b> and the firewall is breached. Every miss shows the binary maths, so you learn as you play.</li>
+        </ul>
+        <div class="actions">
+          <button class="btn primary" id="start" type="button">Start routing</button>
+          <button class="btn" id="practice" type="button">Practice (no timer)</button>
+        </div>
+        <p class="best" id="best-menu"></p>
+      </div>
+    </section>
+
+    <!-- Miss explanation -->
+    <section class="overlay" id="explain" hidden>
+      <div class="panel explain-panel" role="dialog" aria-labelledby="ex-title">
+        <h2 id="ex-title">Wrong lane</h2>
+        <p class="ex-answer" id="ex-answer"></p>
+        <div class="bits" id="ex-bits"></div>
+        <p class="ex-note" id="ex-note"></p>
+        <button class="btn primary" id="ex-continue" type="button">Got it — keep routing</button>
+      </div>
+    </section>
+
+    <!-- Game over -->
+    <section class="overlay" id="over" hidden>
+      <div class="panel">
+        <p class="eyebrow red">firewall breached</p>
+        <h2 class="over-score" id="over-score">0</h2>
+        <p class="new-best" id="new-best" hidden>New best!</p>
+        <dl class="stats" id="over-stats"></dl>
+        <div class="actions">
+          <button class="btn primary" id="again" type="button">Play again</button>
+          <button class="btn" id="share" type="button">Copy score</button>
+          <button class="btn ghost" id="to-menu" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="credit">
+    Built by <a href="https://manjilkhatiwada.vercel.app" target="_blank" rel="noopener">Manjil Khatiwada</a> ·
+    maths engine from <a href="https://subnetscope.vercel.app" target="_blank" rel="noopener">SubnetScope</a> ·
+    <a href="https://github.com/Manjil100/packet-runner" target="_blank" rel="noopener">source</a>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/subnet.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
