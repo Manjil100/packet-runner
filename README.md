@@ -2,7 +2,7 @@
 
 **A fast subnetting game.** Packets race towards the firewall carrying a destination IP address. Route each one to the subnet it belongs to before it hits. Miss three and the firewall is breached.
 
-**Play:** _coming soon_
+**Play:** [packet-runner-manjil.vercel.app](https://packet-runner-manjil.vercel.app)
 
 ![Packet Runner gameplay](docs/gameplay.jpg)
 
